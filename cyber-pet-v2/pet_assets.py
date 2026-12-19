@@ -40,18 +40,26 @@ def _resolve_image_src(filename: str) -> str:
     return f"{RAW_BASE_URL}/{filename}"
 
 
-def sprite_html(stage: str = "egg", mood: str = "normal", width: int = 180) -> str:
-    """回傳階段主圖（情緒色邊框）＋並排情緒小圖＋中文情緒徽章 HTML。"""
+def sprite_html(stage: str = "egg", mood: str = "", width: int = 180) -> str:
+    """回傳寵物圖片 HTML；未指定 mood 時只顯示乾淨主圖，egg 階段不並排已孵化情緒圖。"""
     filename = SPRITE_FILES.get(stage) or SPRITE_FILES.get(mood) or SPRITE_FILES["egg"]
-    mood_label, border_color, badge_bg = MOOD_STYLES.get(mood, MOOD_STYLES["normal"])
     safe_width = max(48, min(int(width), 600))
-    mood_width = max(48, safe_width // 2)
+    style = MOOD_STYLES.get(mood)
+    alt_text = escape(f"{stage} ({mood})" if mood else stage)
+    border_css = f"border:4px solid {style[1]};" if style else ""
     main_img = (
-        f'<img src="{_resolve_image_src(filename)}" alt="{escape(f"{stage} ({mood})")}" '
-        f'width="{safe_width}" style="border-radius:16px;border:4px solid {border_color};" />'
+        f'<img src="{_resolve_image_src(filename)}" alt="{alt_text}" '
+        f'width="{safe_width}" style="border-radius:16px;{border_css}" />'
     )
+    if not style:
+        return (
+            f'<div data-stage="{escape(stage)}" style="text-align:center;margin:8px auto;">'
+            f'{main_img}</div>'
+        )
+    mood_label, border_color, badge_bg = style
     mood_img = ""
-    if mood in MOOD_STYLES and stage != mood:
+    if stage != "egg" and stage != mood:
+        mood_width = max(48, safe_width // 2)
         mood_img = (
             f'<img src="{_resolve_image_src(SPRITE_FILES[mood])}" alt="mood: {escape(mood)}" '
             f'width="{mood_width}" style="border-radius:12px;border:2px solid {border_color};" />'
